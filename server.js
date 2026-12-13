@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000, MAX = 16;
-const FILES = { 'index.html': 'text/html; charset=utf-8', 'soldier.txt': 'text/plain', 'grass.jpg': 'image/jpeg', 'grassn.jpg': 'image/jpeg', 'brick.jpg': 'image/jpeg', 'wood.jpg': 'image/jpeg', 'water.jpg': 'image/jpeg' };
+const FILES = { 'index.html': 'text/html; charset=utf-8', 'soldier.txt': 'text/plain', 'grass.jpg': 'image/jpeg', 'grassn.jpg': 'image/jpeg', 'brick.jpg': 'image/jpeg', 'wood.jpg': 'image/jpeg', 'water.jpg': 'image/jpeg', 'light.hdr': 'application/octet-stream' };
 
 const server = http.createServer((req, res) => {
   const name = req.url.split('?')[0].slice(1) || 'index.html';
@@ -42,7 +42,7 @@ new WebSocketServer({ server, maxPayload: 16 * 1024, perMessageDeflate: { thresh
     const { r } = room;
     if (m.t === 'start') {
       if (me.id !== r.host) return;
-      return all(r, { t: 'start', seed: m.seed | 0, biome: ['orman', 'col', 'kar', 'sehir'].includes(m.biome) ? m.biome : 'orman', weather: (m.weather | 0) % 4, players: list(r) });
+      return all(r, { t: 'start', team: !!m.team, seed: m.seed | 0, biome: ['orman', 'col', 'kar', 'sehir'].includes(m.biome) ? m.biome : 'orman', weather: (m.weather | 0) % 4, players: list(r) });
     }
     if (['joined', 'players', 'hostleft', 'error'].includes(m.t)) return;
     m.from = me.id;
