@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000, MAX = 16;
-const FILES = { 'index.html': 'text/html; charset=utf-8', 'soldier.txt': 'text/plain', 'grass.jpg': 'image/jpeg', 'grassn.jpg': 'image/jpeg', 'brick.jpg': 'image/jpeg', 'wood.jpg': 'image/jpeg', 'water.jpg': 'image/jpeg', 'light.hdr': 'application/octet-stream' };
+const FILES = { 'index.html': 'text/html; charset=utf-8', 'p0.glb': 'model/gltf-binary', 'p1.glb': 'model/gltf-binary', 'p2.glb': 'model/gltf-binary', 'grass.jpg': 'image/jpeg', 'grassn.jpg': 'image/jpeg', 'brick.jpg': 'image/jpeg', 'wood.jpg': 'image/jpeg', 'water.jpg': 'image/jpeg', 'light.hdr': 'application/octet-stream' };
 
 const server = http.createServer((req, res) => {
   const name = req.url.split('?')[0].slice(1) || 'index.html';
@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
 
 const rooms = new Map();
 let nextId = 1;
-const list = r => [...r.clients.values()].map(c => ({ id: c.id, name: c.name }));
+const list = r => [...r.clients.values()].map(c => ({ id: c.id, name: c.name, skin: c.skin }));
 const send = (ws, m) => { if (ws.readyState === 1 && ws.bufferedAmount < 1e6) ws.send(JSON.stringify(m)); };
 const all = (r, m, except) => r.clients.forEach(c => { if (c !== except) send(c.ws, m); });
 
@@ -31,7 +31,7 @@ new WebSocketServer({ server, maxPayload: 16 * 1024, perMessageDeflate: { thresh
       let r = rooms.get(code);
       if (!r) { if (rooms.size >= 50) return send(ws, { t: 'error', text: 'Sunucu dolu.' }); r = { clients: new Map(), host: 0, started: false }; rooms.set(code, r); }
       if (r.clients.size >= MAX) return send(ws, { t: 'error', text: 'Oda dolu.' });
-      me = { ws, id: nextId++, name: String(m.name || 'Oyuncu').slice(0, 14) };
+      me = { ws, id: nextId++, name: String(m.name || 'Oyuncu').slice(0, 14), skin: Math.abs(m.skin | 0) % 8 };
       room = { r, code };
       r.clients.set(me.id, me);
       if (!r.host) r.host = me.id;
