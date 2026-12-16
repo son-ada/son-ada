@@ -244,7 +244,7 @@ h1{margin:0;font:800 clamp(40px,12vmin,76px)/.9 var(--f-d);text-transform:upperc
           <div class="line">Ses düzeyi <input type="range" id="oVol" min="0" max="1.5" step="0.1" value="1"></div>
         </div>
         <div data-tab="hakkinda" hidden><p id="credits">3D modeller (Sketchfab, CC BY 4.0, telefon için küçültüldü):<br>
-          VAZ-2101 — zhe_kan<br>CheyTac M200 «Intervention» — Aleksandr (sannf4)<br>Tactical Helmet with Headset — Exactly (txyrm70)<br>Sandbags Pro — 00amza<br>Bonfire — 3dAssetsForGames<br>Abandoned School — Elbolillo (Elbolilloduro)<br>Soviet Panelki — My Name Is This (profileFromHere)<br>
+          VAZ-2101 — zhe_kan<br>CheyTac M200 «Intervention» — Aleksandr (sannf4)<br>Tactical Helmet with Headset — Exactly (txyrm70)<br>Sandbags Pro — 00amza<br>Bonfire — 3dAssetsForGames<br>Abandoned School — Elbolillo (Elbolilloduro)<br>Soviet Panelki — My Name Is This (profileFromHere)<br>Weapons Pack Lowpoly Pro — 00amza<br>GM6 Lynx — Mortavex<br>Realistic Fir Trees, Daisy Pack, Grass Pack — LOLIPOP<br>Fern Grass 01 — POLYSCAN<br>Wood House 2 — iGauravRajput<br>EngineTrain — DJMaesen<br>Boeing C-17B — Muhamad Mirza Arrafi<br>
           Lisans: creativecommons.org/licenses/by/4.0<br>İnsan modelleri: MakeHuman (CC0). Gökyüzü ışığı: Poly Haven (CC0).</p></div>
         <div class="row" id="leaverow" hidden><button class="opt" id="bLeave">Maçtan çık</button></div>
       </div>
@@ -734,6 +734,7 @@ function disposeWorld(){
   world.traverse(o=>{if(o.geometry&&o.geometry!==SPH&&o.geometry!==CYL)o.geometry.dispose();});
   world=null;
 }
+const woods=[];
 let blocks=[],landLoot=[],campfires=[];
 const inBlock=(x,z)=>blocks.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1);
 /* model yerleştirme: q çeyrek tur; çarpışma kutuları model yüklenmese de aynı kurulur */
@@ -742,7 +743,17 @@ function place(name,x,y,z,q,boxes,maxD,shadowD){
   for(const b of boxes){const [x0,x1,z0,z1]=rot(b[0],b[1],b[4],b[5]);addOb({x0:x+x0,x1:x+x1,z0:z+z0,z1:z+z1,y0:y+b[2],top:y+b[3]});}
   if(MODELS[name]){const m=MODELS[name].clone();m.position.set(x,y,z);m.rotation.y=q*Math.PI/2;world.add(m);chunks.push({m,cx:x,cz:z,rad:shadowD?8:1,maxD,shadowD:0});}
 }
+function station(t){
+  const q=Math.abs(t.x)>Math.abs(t.z)?1:0,hx=q?16:34,hz=q?34:16;
+  let y=0;for(const a of [-.7,0,.7])for(const b of [-.7,0,.7])y+=rawHeight(t.x+a*hx,t.z+b*hz)/9;y=Math.max(y,1.6);
+  addPad(t.x-hx,t.x+hx,t.z-hz,t.z+hz,y,14);
+  blocks.push({x0:t.x-hx,x1:t.x+hx,z0:t.z-hz,z1:t.z+hz,x:t.x,z:t.z,y,name:'İSTASYON'});
+  place('train',t.x,y,t.z,q,[[-15.2,15.2,0,5.4,-1.9,1.9]],650);
+  for(let n=0;n<34;n++){const u=rand(-30,30),v=rand(-12,12),x=t.x+(q?v:u),z=t.z+(q?-u:v);if(Math.abs(v)>2.6||Math.abs(u)>16)landLoot.push({x,y,z});}
+  for(let i=0;i<4;i++){const u=rand(-24,24)*(i<2?1:.5),v=(i%2?1:-1)*rand(7,12),x=t.x+(q?v:u),z=t.z+(q?-u:v);const n=rand()<.5?'sandbagA':'sandbagB';place(n,x,y,z,rand(4)|0,COL[n],170,0);}
+}
 function landmark(t){
+  if(t.land==='station')return station(t);
   const q=Math.abs(t.x)>Math.abs(t.z)?1:0,school=t.land==='school';
   const hu=school?64:26,hv=school?25:48,hx=q?hv:hu,hz=q?hu:hv;
   let y=0;for(const a of [-.7,0,.7])for(const b of [-.7,0,.7])y+=rawHeight(t.x+a*hx,t.z+b*hz)/9;y=Math.max(y,1.6);
@@ -762,18 +773,20 @@ function landmark(t){
 function props(t){
   const spot=r=>{for(let i=0;i<14;i++){const x=t.x+rand(-32,32),z=t.z+rand(-32,32),y=height(x,z);if(y>1.2&&free(x,z,r))return{x,y,z};}return null;};
   for(let i=0;i<3;i++){const p=spot(2.8);if(!p)continue;const n=rand()<.6?'sandbagA':'sandbagB';place(n,p.x,p.y-.05,p.z,rand(4)|0,COL[n],170,0);}
+  if(MODELS.woodhouse&&t.wood){const w=spot(7);if(w){const q=rand(4)|0;addPad(w.x-6,w.x+6,w.z-6,w.z+6,w.y,5);woods.push({x:w.x,z:w.z,y:w.y});place('woodhouse',w.x,w.y,w.z,q,[[-4.3,4.3,0,6.6,-4.7,4.7]],420,60);}}
   const f=spot(1.4);if(f){place('fire',f.x,f.y,f.z,rand(4)|0,[],150,0);addOb({x:f.x,z:f.z,r:.62,y0:f.y-.2,top:f.y+.45});campfires.push(f);}
 }
 function buildWorld(){
   disposeWorld();
   world=new T.Group();scene.add(world);
-  chunks=[];chimneys=[];grid=new Map();padGrid=new Map();pads=[];roads=[];towns=[];barrels=[];bins=new Map();houses.length=0;blocks=[];landLoot=[];campfires=[];
+  chunks=[];chimneys=[];grid=new Map();padGrid=new Map();pads=[];roads=[];towns=[];barrels=[];bins=new Map();houses.length=0;blocks=[];landLoot=[];campfires=[];woods.length=0;
   buildTextures();const M=TX.M,all=TX.all;
   /* yerleşimler ve yollar */
   towns.push({x:rand(-20,20),z:rand(-20,20),n:B.city?26:13,tall:4});
   for(let i=0;i<8;i++){const a=i/8*TAU+rand(-.25,.25),d=i%2?rand(130,170):rand(215,265);towns.push({x:Math.cos(a)*d,z:Math.sin(a)*d,n:B.city?(i%2?9:6):(i%2?8:6),tall:2});}
   for(let i=1;i<=8;i++){const a=towns[i],b=towns[i===8?1:i+1];roads.push({ax:a.x,az:a.z,bx:b.x,bz:b.z});if(i%2)roads.push({ax:towns[0].x,az:towns[0].z,bx:a.x,bz:a.z});}
-  towns[2].land='school';towns[6].land='panel';
+  towns[2].land='school';towns[6].land='panel';towns[4].land='station';
+  towns.forEach((t,i)=>{if(i%2===1||i===5)t.wood=1;});
   for(const t of towns)if(t.land){t.n=0;landmark(t);}
   towns.forEach(t=>{if(!t.land)makeTown(t,t.n,B.city);});
   if(B.city)towns.forEach((t,i)=>{for(let k=0;k<(i%3===1?26:8);k++)container(t.x+rand(-60,60),t.z+rand(-60,60));});
@@ -836,6 +849,12 @@ function buildWorld(){
       instancedChunks(trunk,M.bark,list,420,55);instancedChunks(leaves,mat,list,420,55,dep);
     }
   }
+  if(PARTS.fir0&&B.trees.pine>0)for(let v=0;v<3;v++){const list=[];
+    scatter(Math.round(B.trees.pine*.1),1.6,B.amp,1.4,t=>{t.s*=.9;list.push(t);addOb({x:t.x,z:t.z,r:.4*t.s,y0:t.y-1,top:t.y+8*t.s*t.h});});
+    for(const p of PARTS['fir'+v])instancedChunks(p.geo,p.mat,list,380,50);}
+  if(PARTS.fern&&B.tufts>.2)for(const [k,n] of [['fern',130],['daisy',90],['tuft1',160],['tuft2',160]]){const list=[];
+    scatter(Math.round(n*(B.tufts>=1?2.4:1)),1.4,B.amp,.3,t=>{t.s*=rand(.9,1.5);list.push(t);});
+    if(PARTS[k])for(const p of PARTS[k])instancedChunks(p.geo,p.mat,list,70,0);}
   if(B.cactus){const l=[],cg=(r,h)=>new T.CapsuleGeometry(r,h,4,10);
     scatter(B.cactus,1.6,B.amp,1.2,t=>{l.push(t);addOb({x:t.x,z:t.z,r:.3*t.s,y0:t.y-1,top:t.y+3.4*t.s*t.h});});
     instancedChunks(merge([part(cg(.27,2.8),0x56703a,0,1.6,0),part(cg(.16,.5),0x5d783e,.55,1.7,0,1,1,1,0,0,Math.PI/2),part(cg(.16,.9),0x5d783e,.85,2.25,0),
@@ -1020,7 +1039,9 @@ function prof(pts,th,color,x=0,hole){
   return part(g,color,x,0,0);
 }
 function gunGeo(name){
-  if(MODELS.awm&&(name==='AWM'||name==='Keskin'))return MODELS.awm;
+  const GM={Tabanca:'gun_pistol',SMG:'gun_smg','Tüfek':'gun_ak','Pompalı':'gun_shotgun',AWM:'gm6'};
+  if(GM[name]&&MODELS[GM[name]])return MODELS[GM[name]];
+  if(MODELS.awm&&name==='Keskin')return MODELS.awm;
   if(gunGeos[name])return gunGeos[name];
   const f=FURN[name],l=[],BLK=0x141516,P=(pts,th,c,x,h)=>l.push(prof(pts,th,c,x,h));
   const box=(w,h,d,c,x,y,z,rx=0)=>l.push(part(rbox(w,h,d,.006),c,x,y,z,1,1,1,rx)),
@@ -1215,14 +1236,17 @@ function addLoot(type,x,z,y,uid){
   loot.push({uid:uid===undefined?lootSeq++:uid,type,g,color,x,z});
 }
 /* ---------- gerçek model ve fotoğraf dokuları ---------- */
-const PH={};let soldierSrc=null,soldierInfo=null;
+const PH={},PARTS={};let soldierSrc=null,soldierInfo=null;
 function loadAssets(){
   const tl=new T.TextureLoader(),jobs=[];
   for(const [k,srgb] of [['grass',1],['grassn',0],['brick',1],['wood',1],['water',0]])jobs.push(new Promise(res=>tl.load(k+'.jpg',t=>{
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(srgb)t.encoding=T.sRGBEncoding;PH[k]=t;res();},undefined,()=>res())));
   if(T.GLTFLoader&&T.SkeletonUtils)for(let n=0;n<3;n++)jobs.push(new Promise(res=>new T.GLTFLoader().load('p'+n+'.glb',g=>{try{prepareSoldier(g.scene,n);}catch(e){console.error(e);}res();},undefined,()=>res())));
-  if(T.GLTFLoader)for(const n of ['car','awm','helmet','sandbagA','sandbagB','fire','school','panelA','panelB'])jobs.push(new Promise(res=>new T.GLTFLoader().load(n+'.glb',g=>{
+  if(T.GLTFLoader)for(const n of ['car','awm','helmet','sandbagA','sandbagB','fire','school','panelA','panelB','guns','gm6','plane','woodhouse','train','fir','plants'])jobs.push(new Promise(res=>new T.GLTFLoader().load(n+'.glb',g=>{
     g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=4;}});
+    if(n==='guns'||n==='gm6'||n==='plane'||n==='fir'||n==='plants'){g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;let top=o;while(top.parent&&top.parent!==g.scene)top=top.parent;const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);
+      const key=n==='guns'||n==='gm6'||n==='plane'?(n==='guns'?top.name:n):top.name;
+      if(n==='fir'||n==='plants'){(PARTS[key]=PARTS[key]||[]).push({geo,mat:o.material});}else if(!MODELS[key])MODELS[key]=geo;});res();return;}
     if(n==='awm'||n==='helmet')g.scene.traverse(o=>{if(o.isMesh&&!MODELS[n])MODELS[n]=o.geometry;});else MODELS[n]=g.scene;res();},undefined,()=>res())));
   let envTex=null;
   if(T.RGBELoader)jobs.push(new Promise(res=>new T.RGBELoader().load('light.hdr',t=>{
@@ -1715,6 +1739,8 @@ const plane=new T.Group();
   plane.add(new T.Mesh(merge(l),std({vertexColors:true,roughness:.55,metalness:.45})));
   plane.userData.props=[-9,-4.6,4.6,9].map(x=>{const p=new T.Mesh(SPH,new T.MeshBasicMaterial({color:0xbcc4c8,transparent:true,opacity:.22,depthWrite:false}));p.position.set(x,1.15,3.05);p.scale.set(1.5,1.5,.03);plane.add(p);return p;});
   plane.visible=false;scene.add(plane);})();
+function usePlaneModel(){if(!MODELS.plane)return;while(plane.children.length)plane.remove(plane.children[0]);
+  const m=new T.Mesh(MODELS.plane,std({vertexColors:true,roughness:.6,metalness:.35}));m.castShadow=true;plane.add(m);plane.userData.props=[];}
 const planePath={a:V(),b:V(),t:0,dur:26};
 
 /* ---------- oyuncular ---------- */
@@ -2394,9 +2420,9 @@ $('oV').onclick=toggleView;
 $('oA').onclick=()=>{opts.assist=!opts.assist;$('oA').textContent='Nişan yardımı: '+(opts.assist?'açık':'kapalı');};
 $('oSens').oninput=e=>{opts.sens=+e.target.value;};
 busy=true;$('bStart').disabled=true;$('bStart').textContent='Yükleniyor';
-loadAssets().then(()=>{ensureWorld();busy=false;$('bStart').disabled=false;$('bStart').textContent='Oyna';last=performance.now();requestAnimationFrame(frame);});
+loadAssets().then(()=>{usePlaneModel();ensureWorld();busy=false;$('bStart').disabled=false;$('bStart').textContent='Oyna';last=performance.now();requestAnimationFrame(frame);});
 initNet();
-window.sonAda={get campfires(){return campfires;},get blocks(){return blocks;},gunGeo,NET,get zone(){return zone;},get cars(){return cars;},get drops(){return drops;},get pool(){return pool;},toggleCar,opts,get ready(){return !busy;},step(n){for(let i=0;i<n;i++)step(1/30);renderer.render(scene,camera);},get me(){return me;},get actors(){return actors;},get mode(){return mode;},get alive(){return aliveN;},
+window.sonAda={get plane(){return plane;},get scene(){return scene;},get camera(){return camera;},get woods(){return woods;},get campfires(){return campfires;},get blocks(){return blocks;},gunGeo,NET,get zone(){return zone;},get cars(){return cars;},get drops(){return drops;},get pool(){return pool;},toggleCar,opts,get ready(){return !busy;},step(n){for(let i=0;i<n;i++)step(1/30);renderer.render(scene,camera);},get me(){return me;},get actors(){return actors;},get mode(){return mode;},get alive(){return aliveN;},
   houses,start,reset,info:()=>renderer.info.render,camera,explode,pick:id=>{biomeId=id;ensureWorld();}};
 /* ---------- arayüz: lobi, paneller, ayarlar, oyun içi göstergeler ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('sonada-'+k);return v===null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('sonada-'+k,v);}catch(e){}}};
