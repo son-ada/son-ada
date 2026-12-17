@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000, MAX = 16;
-const FILES = { 'index.html': 'text/html; charset=utf-8', 'p0.glb': 'model/gltf-binary', 'p1.glb': 'model/gltf-binary', 'p2.glb': 'model/gltf-binary', 'grass.jpg': 'image/jpeg', 'grassn.jpg': 'image/jpeg', 'brick.jpg': 'image/jpeg', 'wood.jpg': 'image/jpeg', 'water.jpg': 'image/jpeg', 'light.hdr': 'application/octet-stream', 'car.glb': 'model/gltf-binary', 'awm.glb': 'model/gltf-binary', 'helmet.glb': 'model/gltf-binary', 'sandbagA.glb': 'model/gltf-binary', 'sandbagB.glb': 'model/gltf-binary', 'fire.glb': 'model/gltf-binary', 'school.glb': 'model/gltf-binary', 'panelA.glb': 'model/gltf-binary', 'panelB.glb': 'model/gltf-binary', 'guns.glb': 'model/gltf-binary', 'gm6.glb': 'model/gltf-binary', 'plane.glb': 'model/gltf-binary', 'woodhouse.glb': 'model/gltf-binary', 'train.glb': 'model/gltf-binary', 'fir.glb': 'model/gltf-binary', 'plants.glb': 'model/gltf-binary' };
+const FILES = { 'index.html': 'text/html; charset=utf-8', 'p0.glb': 'model/gltf-binary', 'p1.glb': 'model/gltf-binary', 'p2.glb': 'model/gltf-binary', 'p3.glb': 'model/gltf-binary', 'p4.glb': 'model/gltf-binary', 'p5.glb': 'model/gltf-binary', 'p6.glb': 'model/gltf-binary', 'grass.jpg': 'image/jpeg', 'grassn.jpg': 'image/jpeg', 'brick.jpg': 'image/jpeg', 'wood.jpg': 'image/jpeg', 'water.jpg': 'image/jpeg', 'light.hdr': 'application/octet-stream', 'car.glb': 'model/gltf-binary', 'awm.glb': 'model/gltf-binary', 'helmet.glb': 'model/gltf-binary', 'sandbagA.glb': 'model/gltf-binary', 'sandbagB.glb': 'model/gltf-binary', 'fire.glb': 'model/gltf-binary', 'school.glb': 'model/gltf-binary', 'panelA.glb': 'model/gltf-binary', 'panelB.glb': 'model/gltf-binary', 'guns.glb': 'model/gltf-binary', 'gm6.glb': 'model/gltf-binary', 'plane.glb': 'model/gltf-binary', 'woodhouse.glb': 'model/gltf-binary', 'train.glb': 'model/gltf-binary', 'fir.glb': 'model/gltf-binary', 'plants.glb': 'model/gltf-binary', 'car_2cv.glb': 'model/gltf-binary', 'car_doutrive.glb': 'model/gltf-binary', 'car_olds.glb': 'model/gltf-binary', 'car_aston.glb': 'model/gltf-binary', 'car_corvette.glb': 'model/gltf-binary', 'car_lancia.glb': 'model/gltf-binary', 'car_truck.glb': 'model/gltf-binary', 'sheep.glb': 'model/gltf-binary', 'wildwest.glb': 'model/gltf-binary', 'slum.glb': 'model/gltf-binary', 'outpost.glb': 'model/gltf-binary', 'statue.glb': 'model/gltf-binary', 'car_sport.glb': 'model/gltf-binary' };
 
 const server = http.createServer((req, res) => {
   const name = req.url.split('?')[0].slice(1) || 'index.html';
@@ -31,7 +31,7 @@ new WebSocketServer({ server, maxPayload: 16 * 1024, perMessageDeflate: { thresh
       let r = rooms.get(code);
       if (!r) { if (rooms.size >= 50) return send(ws, { t: 'error', text: 'Sunucu dolu.' }); r = { clients: new Map(), host: 0, started: false }; rooms.set(code, r); }
       if (r.clients.size >= MAX) return send(ws, { t: 'error', text: 'Oda dolu.' });
-      me = { ws, id: nextId++, name: String(m.name || 'Oyuncu').slice(0, 14), skin: Math.abs(m.skin | 0) % 8 };
+      me = { ws, id: nextId++, name: String(m.name || 'Oyuncu').slice(0, 14), skin: Math.abs(m.skin | 0) % 12 };
       room = { r, code };
       r.clients.set(me.id, me);
       if (!r.host) r.host = me.id;
